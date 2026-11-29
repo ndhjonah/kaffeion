@@ -1,0 +1,12 @@
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.sum-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; box-shadow: var(--shadow); border-left: 4px solid var(--orange); }
+.sum-card b { display: block; font-size: 22px; font-weight: 700; margin-top: 2px; }
+.report-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.wide-card { grid-column: span 2; }
+.donut-wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.donut { width: 150px; height: 150px; flex: none; }
+.donut-n { font-size: 22px; font-weight: 700; fill: var(--text); }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; flex: 1; min-width: 130px; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.legend b { margin-left: auto; }
