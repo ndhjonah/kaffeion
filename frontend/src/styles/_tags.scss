@@ -1,0 +1,13 @@
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--muted)); margin-right: 8px; }
+.tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 99px; background: var(--orange-soft); color: #8a4a05; }
+.tag.ready { background: var(--green-soft); color: #176f40; }
+.mini { font-size: 10.5px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--orange-soft); color: #8a4a05; margin-left: 4px; }
+.mini.ready { background: var(--green-soft); color: #176f40; }
+
+// statuses: orange, blue, green, grey, red
+.badge { font-size: 11.5px; font-weight: 600; padding: 3px 11px; border-radius: 99px; background: var(--gray-soft); color: var(--navy-2); white-space: nowrap; }
+.badge.NEW { background: var(--orange-soft); color: #b25a05; }
+.badge.PREPARING { background: var(--blue-soft); color: #245aab; }
+.badge.READY { background: var(--green-soft); color: #176f40; }
+.badge.SERVED, .badge.PAID { background: var(--gray-soft); color: #44526a; }
+.badge.CANCELLED, .badge.low { background: var(--red-soft); color: #a02f33; }

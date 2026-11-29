@@ -1,0 +1,6 @@
+input, select, textarea { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; max-width: 100%; font: inherit; color: inherit; }
+input:focus, select:focus, textarea:focus { border-color: var(--orange); outline: 0; }
+textarea { resize: vertical; }
+.field { display: grid; gap: 5px; color: var(--muted); font-size: 12.5px; }
+.searchbox { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 0 16px; color: var(--muted); min-width: 280px; }
+.searchbox input { border: 0; padding: 10px 0; background: transparent; flex: 1; }

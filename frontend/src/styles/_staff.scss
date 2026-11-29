@@ -1,0 +1,11 @@
+.crew-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+.person { display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: var(--shadow); }
+.person.inactive { opacity: .6; }
+.person .avatar { border: 2px solid var(--orange); background: var(--orange-soft); color: var(--orange-d); }
+.person .info { display: grid; gap: 1px; }
+.role { color: var(--orange-d); font-weight: 600; font-size: 12.5px; }
+.person .state { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+.person .buttons { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; }
+.pill { font-size: 12px; font-weight: 600; padding: 3px 11px; border-radius: 99px; background: var(--gray-soft); color: var(--muted); }
+.pill.on { background: var(--green-soft); color: #1d6b38; }
+.pill.off { background: var(--red-soft); color: #a02f2f; }

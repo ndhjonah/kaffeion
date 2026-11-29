@@ -30,7 +30,7 @@ It has two parts: a REST API written with Spring Boot and PostgreSQL, and a sing
 
 ## Running it on your machine
 
-You need Java 21 or newer, Maven, Node 24 with the Angular CLI, and PostgreSQL.
+You need Java 25 or newer, Maven, Node 24 with the Angular CLI, and PostgreSQL.
 
 **1. Create the database**
 

@@ -1,0 +1,12 @@
+.recipes { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; }
+.list { padding: 10px; display: grid; gap: 3px; max-height: 70vh; overflow-y: auto; }
+.pick { display: flex; align-items: center; text-align: left; gap: 4px; background: transparent; border: 0; padding: 10px 12px; border-radius: 10px; }
+.pick:hover { background: var(--gray-soft); }
+.pick.on { background: var(--orange-soft); }
+.calc { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.calc div { background: var(--gray-soft); border-radius: 12px; padding: 12px 16px; }
+.calc b { font-size: 20px; font-weight: 700; }
+.recipe-row { display: grid; grid-template-columns: 1fr 110px 50px 110px auto; gap: 10px; align-items: center; padding: 6px 0; }
+.recipe-row .unit { color: var(--muted); }
+.recipe-row .cost { text-align: right; font-weight: 500; }
+.editor .actions { margin-top: 16px; width: 100%; justify-content: flex-end; }

@@ -1,0 +1,8 @@
+.line { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.line:last-of-type { border-bottom: 0; }
+.who { display: inline-flex; align-items: center; gap: 10px; }
+.total { display: flex; justify-content: space-between; font-size: 17px; padding-top: 6px; }
+.orow { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.orow:last-child { border-bottom: 0; }
+.thumb { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; background: var(--gray-soft); }
+.thumb.ph { display: grid; place-items: center; background: var(--orange-soft); color: var(--orange-d); font-weight: 600; }
