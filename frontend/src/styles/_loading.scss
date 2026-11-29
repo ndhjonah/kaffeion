@@ -1,0 +1,4 @@
+.sk { background: linear-gradient(90deg, var(--gray-soft), var(--gray-soft), var(--gray-soft)); background-size: 200% 100%; animation: sk 1.2s linear infinite; border-radius: 14px; height: 120px; }
+.sk-title { height: 30px; width: 260px; margin-bottom: 20px; }
+.sk-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@keyframes sk { to { background-position: -200% 0; } }
