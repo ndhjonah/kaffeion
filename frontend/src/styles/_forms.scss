@@ -1,0 +1,37 @@
+.form { margin-bottom: 20px; }
+.fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.fields label { display: grid; gap: 5px; color: var(--muted); font-size: 12.5px; }
+.fields .wide { grid-column: 1 / -1; }
+.form .actions { margin-top: 16px; justify-content: flex-end; width: 100%; }
+.grid-table { width: 100%; border-collapse: collapse; }
+.grid-table th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12.5px; padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.grid-table td { padding: 12px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.grid-table tbody tr:hover { background: var(--gray-soft); }
+.grid-table .r { text-align: right; white-space: nowrap; }
+.items-cell { max-width: 280px; color: #55524c; }
+.switch { width: 44px; height: 25px; border-radius: 99px; border: 0; background: #c5ccd8; position: relative; transition: background .15s; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch.on { background: var(--green); }
+.switch.on::after { transform: translateX(19px); }
+
+// menu management: dish cards and the details panel
+.menu-admin { display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start; }
+.mcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 14px; }
+.mcard { text-align: left; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; display: grid; transition: border-color .12s, transform .12s; }
+.mcard:hover { transform: translateY(-2px); border-color: var(--orange); }
+.mcard.sel { border-color: var(--orange); box-shadow: 0 0 0 2px var(--orange); }
+.mcard .pic { aspect-ratio: 4 / 3; }
+.cap { display: grid; gap: 6px; padding: 10px 12px 12px; }
+.cap .row { margin-top: 0; }
+.avail-pill { font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: var(--green-soft); color: #176f40; }
+.avail-pill.off { background: var(--gray-soft); color: #596b86; }
+.details { position: sticky; top: 16px; display: grid; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
+.details h2 { margin: 0; }
+.details label { display: grid; gap: 5px; color: var(--muted); font-size: 12.5px; }
+.details a { color: var(--orange-d); font-weight: 600; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.detail-pic { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; display: block; }
+.detail-pic.ph { display: grid; place-items: center; font-size: 44px; font-weight: 700; color: #fff; background: var(--navy-3); }
+.avail { display: flex; justify-content: space-between; align-items: center; }
+.facts { margin: 0; color: var(--muted); font-size: 12.5px; }
+.detail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
