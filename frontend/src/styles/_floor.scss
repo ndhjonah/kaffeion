@@ -1,0 +1,9 @@
+.floor { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.table { background: #fff; border-radius: 14px; padding: 16px; border: 1px solid var(--line); border-top: 4px solid var(--line); display: grid; gap: 8px; box-shadow: var(--shadow); }
+.table.AVAILABLE { border-top-color: var(--green); }
+.table.OCCUPIED { border-top-color: var(--red); }
+.table.RESERVED { border-top-color: var(--orange); }
+.table h2 { margin: 0; }
+.due { margin: 0; font-weight: 600; color: var(--red); }
+form.inline { display: flex; gap: 8px; flex-wrap: wrap; }
+form.inline input[type=number] { width: 80px; }
