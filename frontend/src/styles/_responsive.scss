@@ -1,0 +1,39 @@
+@media (max-width: 1280px) {
+  .row-one { grid-template-columns: 1.4fr 1fr; }
+  .notice-card { grid-column: span 2; }
+  .row-two { grid-template-columns: 1fr 1fr; }
+  .row-two .card:last-child { grid-column: span 2; }
+}
+@media (max-width: 1180px) {
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .settings-grid { grid-template-columns: 1fr; }
+  .report-grid { grid-template-columns: 1fr 1fr; }
+  .wide-card { grid-column: span 2; }
+  .main { padding: 0 20px 40px; }
+  .greet-photo { display: none; }
+}
+@media (max-width: 960px) {
+  .shell { grid-template-columns: 1fr; }
+  .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 0; }
+  .brand b { font-size: 20px; }
+  .brand small, .side-foot { display: none; }
+  .side nav { display: flex; overflow-x: auto; width: 100%; }
+  .side nav a { white-space: nowrap; padding: 8px 12px; }
+  .top { padding: 14px 20px; flex-wrap: wrap; }
+  .dropdown { right: 20px; }
+  .pos, .recipes, .inv-top, .menu-admin, .row-one, .row-two { grid-template-columns: 1fr; }
+  .notice-card, .row-two .card:last-child { grid-column: auto; }
+  .order-card, .details { position: static; }
+  .fields { grid-template-columns: 1fr; }
+  .recipe-row { grid-template-columns: 1fr 90px 40px auto; }
+  .recipe-row .cost { display: none; }
+}
+@media (max-width: 720px) {
+  .kpis, .report-grid { grid-template-columns: 1fr; }
+  .wide-card { grid-column: auto; }
+  .searchbox { min-width: 0; width: 100%; }
+  .today { display: none; }
+  .main { padding: 0 14px 40px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
