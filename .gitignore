@@ -1,0 +1,36 @@
+# build output
+backend/target/
+frontend/dist/
+frontend/.angular/
+frontend/node_modules/
+node_modules/
+dist/
+.angular/
+target/
+out-tsc/
+coverage/
+
+# local config and secrets
+backend/src/main/resources/application.properties
+backend/src/main/resources/application-*.properties
+!backend/src/main/resources/application.properties.example
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+
+# editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# logs and temp
+*.log
+npm-debug.log*
+.sass-cache/
+tmp/
