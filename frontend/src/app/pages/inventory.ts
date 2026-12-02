@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Store } from '../store';
 import { Icon } from '../icon';
 import { Ingredient } from '../models';
-import { colorAt, num } from '../ui';
+import { num } from '../ui';
 
 type Panel = 'buy' | 'waste' | 'new' | null;
 
@@ -74,32 +74,32 @@ type Panel = 'buy' | 'waste' | 'new' | null;
     <div class="inv-top">
       <section class="card">
         <h2>Shopping list</h2>
-        @for (s of shopping(); track s.item.id) {
+        @for (s of summary().shopping; track s.ingredientId) {
           <div class="line">
-            <span><b>{{ s.item.name }}</b><small>Have {{ n(s.item.stock) }} {{ s.item.unit }}</small></span>
-            <span class="right"><b>Buy {{ n(s.buy) }} {{ s.item.unit }}</b>
+            <span><b>{{ s.name }}</b><small>Have {{ n(s.stock) }} {{ s.unit }}</small></span>
+            <span class="right"><b>Buy {{ n(s.buy) }} {{ s.unit }}</b>
               <small>about {{ s.cost | currency: 'UGX' : 'code' : '1.0-0' }}</small></span>
           </div>
         } @empty {
           <p class="empty">Everything is above its reorder level.</p>
         }
-        @if (shopping().length) {
-          <div class="total"><span>Estimated total</span><b>{{ shoppingTotal() | currency: 'UGX' : 'code' : '1.0-0' }}</b></div>
+        @if (summary().shopping.length) {
+          <div class="total"><span>Estimated total</span><b>{{ summary().shoppingTotal | currency: 'UGX' : 'code' : '1.0-0' }}</b></div>
         }
       </section>
       <section class="card spend">
         <h2>Spent on ingredients</h2>
-        <strong class="big-n">{{ weekSpend() | currency: 'UGX' : 'code' : '1.0-0' }}</strong>
+        <strong class="big-n">{{ summary().weekSpend | currency: 'UGX' : 'code' : '1.0-0' }}</strong>
         <small>in the last 7 days</small>
       </section>
     </div>
 
     <div class="stock">
       @for (i of store.ingredients(); track i.id) {
-        <article class="stock-card" [attr.data-level]="level(i)" [style.--c]="color(i.id)">
-          <header><b>{{ i.name }}</b><span class="badge" [class.low]="level(i) === 'low'">{{ label(i) }}</span></header>
+        <article class="stock-card" [attr.data-level]="i.level.toLowerCase()">
+          <header><b>{{ i.name }}</b><span class="badge" [class.low]="i.level === 'LOW'">{{ label[i.level] }}</span></header>
           <p class="amount">{{ n(i.stock) }} <span>{{ i.unit }}</span></p>
-          <div class="meter"><i [style.width.%]="pct(i)"></i></div>
+          <div class="meter"><i [style.width.%]="i.percent"></i></div>
           <small>Reorder below {{ n(i.reorderLevel) }} · {{ i.costPerUnit | currency: 'UGX' : 'code' : '1.0-2' }} per {{ i.unit }}</small>
           <button class="btn ghost sm" (click)="restock(i)">Restock</button>
         </article>
@@ -131,7 +131,6 @@ type Panel = 'buy' | 'waste' | 'new' | null;
 })
 export class Inventory {
   protected store = inject(Store);
-  protected color = colorAt;
   protected n = num;
   protected panel = signal<Panel>(null);
   protected tab = signal<'buys' | 'waste'>('buys');
@@ -150,25 +149,10 @@ export class Inventory {
   protected nReorder = signal(0);
   protected nCost = signal(0);
 
-  protected shopping = computed(() =>
-    this.store.lowStock().map((item) => {
-      const buy = Math.max(item.reorderLevel * 3 - item.stock, 0);
-      return { item, buy, cost: buy * item.costPerUnit };
-    }),
-  );
-  protected shoppingTotal = computed(() => this.shopping().reduce((s, x) => s + x.cost, 0));
-  protected weekSpend = computed(() => {
-    const since = Date.now() - 7 * 24 * 3600 * 1000;
-    return this.store.purchases()
-      .filter((p) => new Date(p.createdAt).getTime() >= since)
-      .reduce((s, p) => s + p.totalCost, 0);
-  });
+  protected summary = this.store.inventory;
+  protected label = { LOW: 'Reorder now', MID: 'Getting low', OK: 'Good' };
 
   protected unitOf(id: number) { return this.store.ingredients().find((i) => i.id === id)?.unit ?? ''; }
-  protected level(i: Ingredient) { return i.stock <= i.reorderLevel ? 'low' : i.stock <= i.reorderLevel * 1.5 ? 'mid' : 'ok'; }
-  protected label(i: Ingredient) { const l = this.level(i); return l === 'low' ? 'Reorder now' : l === 'mid' ? 'Getting low' : 'Good'; }
-  protected pct(i: Ingredient) { return Math.min(100, Math.max(3, (i.stock / Math.max(i.reorderLevel * 3, 1)) * 100)); }
-
   protected open(p: Panel) {
     this.message.set(null);
     this.qty.set(0); this.paid.set(0); this.supplier.set(''); this.reason.set('');
