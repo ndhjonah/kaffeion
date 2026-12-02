@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Store } from '../store';
-import { Order, OrderStatus } from '../models';
+import { Order, OrderPage, OrderStatus } from '../models';
 import { STATUS_LABEL } from '../ui';
 
 const NEXT: Partial<Record<OrderStatus, { to: OrderStatus; label: string }>> = {
@@ -20,14 +20,14 @@ type Filter = 'ALL' | OrderStatus;
   template: `
     <header class="page-head">
       <h1>Orders</h1>
-      <p class="muted">The latest {{ store.orders().length }} orders, newest first.</p>
+      <p class="muted">{{ data()?.total ?? 0 }} {{ data()?.total === 1 ? 'order' : 'orders' }}, newest first.</p>
     </header>
     @if (message(); as m) { <p class="notice bad">{{ m }}</p> }
 
     <div class="chips">
       @for (f of filters; track f.key) {
-        <button class="chip" [class.on]="active() === f.key" (click)="active.set(f.key)">
-          {{ f.label }} ({{ counts()[f.key] }})
+        <button class="chip" [class.on]="active() === f.key" (click)="choose(f.key)">
+          {{ f.label }} ({{ data()?.counts?.[f.key] ?? 0 }})
         </button>
       }
     </div>
@@ -38,7 +38,7 @@ type Filter = 'ALL' | OrderStatus;
           <tr><th>Order</th><th>Date &amp; time</th><th>Table</th><th>Items</th><th>Status</th><th class="r">Total</th><th class="r">Action</th></tr>
         </thead>
         <tbody>
-          @for (o of rows(); track o.id) {
+          @for (o of data()?.items ?? []; track o.id) {
             <tr>
               <td><b>#{{ o.id }}</b></td>
               <td>{{ o.createdAt | date: 'd MMM, HH:mm' }}</td>
@@ -61,12 +61,22 @@ type Filter = 'ALL' | OrderStatus;
         </tbody>
       </table>
     </section>
+
+    @if (pages() > 1) {
+      <div class="pager">
+        <button class="btn line sm" [disabled]="page() === 0" (click)="page.set(page() - 1)">Previous</button>
+        <span class="muted">Page {{ page() + 1 }} of {{ pages() }}</span>
+        <button class="btn line sm" [disabled]="page() + 1 >= pages()" (click)="page.set(page() + 1)">Next</button>
+      </div>
+    }
   `,
 })
 export class OrderList {
   protected store = inject(Store);
   protected label = STATUS_LABEL;
   protected active = signal<Filter>('ALL');
+  protected page = signal(0);
+  protected data = signal<OrderPage | null>(null);
   protected message = signal<string | null>(null);
 
   protected filters: { key: Filter; label: string }[] = [
@@ -79,14 +89,20 @@ export class OrderList {
     { key: 'CANCELLED', label: 'Cancelled' },
   ];
 
-  protected counts = computed(() => {
-    const c: Record<string, number> = { ALL: 0, NEW: 0, PREPARING: 0, READY: 0, SERVED: 0, PAID: 0, CANCELLED: 0 };
-    for (const o of this.store.orders()) { c['ALL']++; c[o.status]++; }
-    return c;
+  protected pages = computed(() => {
+    const d = this.data();
+    return d ? Math.max(1, Math.ceil(d.total / d.size)) : 1;
   });
 
-  protected rows = computed(() =>
-    this.store.orders().filter((o) => this.active() === 'ALL' || o.status === this.active()));
+  constructor() {
+    // loads again when the filter or page changes, and whenever the live refresh brings new orders
+    effect(() => {
+      this.store.orders();
+      void this.load();
+    });
+  }
+
+  protected choose(f: Filter) { this.active.set(f); this.page.set(0); }
 
   protected next(o: Order) { return NEXT[o.status]; }
 
@@ -99,5 +115,13 @@ export class OrderList {
     this.message.set(null);
     try { await this.store.setOrderStatus(o, to); }
     catch (e) { this.message.set(this.store.message(e)); }
+  }
+
+  private async load() {
+    const status = this.active();
+    const page = this.page();
+    try {
+      this.data.set(await this.store.orderPage(status, page));
+    } catch { /* the banner already tells the user the server is unreachable */ }
   }
 }

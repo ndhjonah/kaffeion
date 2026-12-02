@@ -6,3 +6,4 @@
 .orow:last-child { border-bottom: 0; }
 .thumb { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; background: var(--gray-soft); }
 .thumb.ph { display: grid; place-items: center; background: var(--orange-soft); color: var(--orange-d); font-weight: 600; }
+.pager { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
