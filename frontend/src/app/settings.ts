@@ -1,15 +1,10 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { API } from './store';
+import { SettingsValues } from './models';
 
 const KEY = 'kaffeion.settings';
-
-export interface SettingsValues {
-  name: string;
-  tagline: string;
-  owner: string;
-  banner: string;
-  noticeTitle: string;
-  noticeText: string;
-}
 
 const DEFAULTS: SettingsValues = {
   name: 'Kaffeion',
@@ -20,25 +15,31 @@ const DEFAULTS: SettingsValues = {
   noticeText: 'Write today’s offer or a note for the team here. You can change it in Settings.',
 };
 
-// Branding and the dashboard notice. Kept in the browser only.
+// Name, greeting and dashboard notice. They live in the database; the browser only keeps a copy so the page paints at once.
 @Injectable({ providedIn: 'root' })
 export class Settings {
+  private http = inject(HttpClient);
   readonly values = signal<SettingsValues>({ ...DEFAULTS });
 
   constructor() {
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-      this.values.set({ ...DEFAULTS, ...saved });
+      const cached = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+      this.values.set({ ...DEFAULTS, ...cached });
     } catch { /* ignore a corrupt value */ }
   }
 
-  save(next: SettingsValues) {
-    const clean = { ...next } as SettingsValues;
-    for (const k of Object.keys(DEFAULTS) as (keyof SettingsValues)[]) {
-      clean[k] = (clean[k] ?? '').trim();
-      if (!clean[k] && k !== 'banner') clean[k] = DEFAULTS[k];
-    }
-    this.values.set(clean);
-    try { localStorage.setItem(KEY, JSON.stringify(clean)); } catch { /* storage unavailable */ }
+  async load() {
+    try {
+      this.apply(await firstValueFrom(this.http.get<SettingsValues>(`${API}/settings`)));
+    } catch { /* offline: keep the cached copy */ }
+  }
+
+  async save(next: SettingsValues) {
+    this.apply(await firstValueFrom(this.http.put<SettingsValues>(`${API}/settings`, next)));
+  }
+
+  private apply(v: SettingsValues) {
+    this.values.set(v);
+    try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* storage unavailable */ }
   }
 }
