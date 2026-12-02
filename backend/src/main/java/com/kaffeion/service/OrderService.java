@@ -4,11 +4,15 @@ import com.kaffeion.domain.*;
 import com.kaffeion.repo.*;
 import com.kaffeion.web.Dtos.*;
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,9 +38,28 @@ public class OrderService {
         this.employees = employees;
     }
 
+    // orders still in progress, newest first
     @Transactional(readOnly = true)
-    public List<OrderView> recent() {
-        return orders.findTop100ByOrderByCreatedAtDesc().stream().map(OrderService::view).toList();
+    public List<OrderView> active() {
+        return orders.findByStatusInOrderByCreatedAtDesc(ACTIVE).stream().map(OrderService::view).toList();
+    }
+
+    // one page of orders, optionally for a single status, with the count for every status
+    @Transactional(readOnly = true)
+    public OrderPage page(OrderStatus status, int page, int size) {
+        int pageSize = Math.min(Math.max(size, 1), 50);
+        int pageNumber = Math.max(page, 0);
+        var pageable = PageRequest.of(pageNumber, pageSize);
+        Page<Order> result = status == null
+                ? orders.findAllByOrderByCreatedAtDesc(pageable)
+                : orders.findByStatusOrderByCreatedAtDesc(status, pageable);
+
+        Map<String, Long> counts = new LinkedHashMap<>();
+        counts.put("ALL", orders.count());
+        for (OrderStatus s : OrderStatus.values()) counts.put(s.name(), orders.countByStatus(s));
+
+        return new OrderPage(result.getContent().stream().map(OrderService::view).toList(),
+                result.getTotalElements(), pageNumber, pageSize, counts);
     }
 
     @Transactional
@@ -123,12 +146,15 @@ public class OrderService {
     }
 
     public static OrderView view(Order o) {
+        long wait = Math.max(0, Duration.between(o.createdAt, Instant.now()).toMinutes());
+        boolean cooking = o.status == OrderStatus.NEW || o.status == OrderStatus.PREPARING;
+        String urgency = !cooking ? "CALM" : wait < 8 ? "OK" : wait < 15 ? "WARN" : "HOT";
         return new OrderView(o.id,
                 o.table == null ? null : o.table.id,
                 o.table == null ? null : o.table.name,
                 o.waiter == null ? null : o.waiter.id,
                 o.waiter == null ? null : o.waiter.name,
-                o.type, o.status, o.createdAt, o.total(),
+                o.type, o.status, o.createdAt, o.total(), wait, urgency,
                 o.items.stream().map(i -> new OrderItemView(i.id, i.name, i.unitPrice, i.quantity, i.cooks())).toList());
     }
 }

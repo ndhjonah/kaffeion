@@ -1,5 +1,6 @@
 package com.kaffeion.web;
 
+import com.kaffeion.domain.OrderStatus;
 import com.kaffeion.service.OrderService;
 import com.kaffeion.web.Dtos.*;
 import jakarta.validation.Valid;
@@ -15,7 +16,14 @@ public class OrderController {
     public OrderController(OrderService service) { this.service = service; }
 
     @GetMapping
-    public List<OrderView> list() { return service.recent(); }
+    public OrderPage list(@RequestParam(name = "status", required = false) OrderStatus status,
+                          @RequestParam(name = "page", defaultValue = "0") int page,
+                          @RequestParam(name = "size", defaultValue = "15") int size) {
+        return service.page(status, page, size);
+    }
+
+    @GetMapping("/active")
+    public List<OrderView> active() { return service.active(); }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
