@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Store } from '../store';
 import { Settings } from '../settings';
@@ -7,11 +7,11 @@ import { Icon } from '../icon';
 import { SalesChart } from '../sales-chart';
 import { BarChart } from '../bar-chart';
 import { Order } from '../models';
-import { STATUS_LABEL, num, timeAgo } from '../ui';
+import { STATUS_LABEL, timeAgo } from '../ui';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [CurrencyPipe, DecimalPipe, RouterLink, Icon, SalesChart, BarChart],
+  imports: [CurrencyPipe, RouterLink, Icon, SalesChart, BarChart],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (store.stats(); as s) {
@@ -36,12 +36,12 @@ import { STATUS_LABEL, num, timeAgo } from '../ui';
         </a>
         <a class="kpi" routerLink="/kitchen">
           <span class="kpi-ic"><app-icon name="kitchen" [size]="26" /></span>
-          <span><small>In the kitchen</small><b>{{ cooking() }}</b><em>{{ ready().length }} ready to serve</em></span>
+          <span><small>In the kitchen</small><b>{{ s.pendingOrders }}</b><em>{{ s.readyOrders }} ready to serve</em></span>
         </a>
         <a class="kpi" routerLink="/tables">
           <span class="kpi-ic"><app-icon name="floor" [size]="26" /></span>
           <span><small>Tables occupied</small><b>{{ s.occupiedTables }}/{{ s.totalTables }}</b>
-            <em>{{ fill() | number: '1.0-0' }}% full</em></span>
+            <em>{{ s.fillPercent }}% full</em></span>
         </a>
       </section>
 
@@ -53,7 +53,7 @@ import { STATUS_LABEL, num, timeAgo } from '../ui';
 
         <section class="card">
           <div class="card-head"><h2><app-icon name="clock" [size]="18" /> Recent orders</h2><a routerLink="/orders">View all</a></div>
-          @for (o of recent(); track o.id) {
+          @for (o of s.recentOrders; track o.id) {
             <div class="orow">
               @if (photo(o); as src) { <img class="thumb" [src]="src" alt="" /> }
               @else { <span class="thumb ph"><app-icon [name]="o.tableId ? 'floor' : 'bag'" [size]="18" /></span> }
@@ -113,7 +113,6 @@ export class Dashboard {
   protected store = inject(Store);
   protected settings = inject(Settings);
   protected label = STATUS_LABEL;
-  protected n = num;
   protected ago = timeAgo;
 
   protected greeting = (() => {
@@ -121,30 +120,12 @@ export class Dashboard {
     return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   })();
 
-  protected recent = computed(() => this.store.orders().slice(0, 4));
-  protected ready = computed(() => this.store.orders().filter((o) => o.status === 'READY'));
-  protected cooking = computed(() =>
-    this.store.orders().filter((o) => o.status === 'NEW' || o.status === 'PREPARING').length);
-  protected fill = computed(() => {
-    const s = this.store.stats();
-    return s && s.totalTables ? (s.occupiedTables / s.totalTables) * 100 : 0;
-  });
-
   protected hours = computed(() => (this.store.stats()?.salesByHour ?? []).filter((h) => h.hour >= 6 && h.hour <= 22));
 
   private images = computed(() => new Map(this.store.menu().map((m) => [m.name, m.imageUrl])));
   protected photoByName(name: string): string | null { return this.images().get(name) ?? null; }
   protected photo(o: Order): string | null { return o.items.length ? this.photoByName(o.items[0].name) : null; }
 
-  // what each dish earned from today's orders, biggest first
-  protected earnings = computed(() => {
-    const startOfDay = new Date().setHours(0, 0, 0, 0);
-    const totals = new Map<string, number>();
-    for (const o of this.store.orders()) {
-      if (o.status === 'CANCELLED' || new Date(o.createdAt).getTime() < startOfDay) continue;
-      for (const i of o.items) totals.set(i.name, (totals.get(i.name) ?? 0) + i.unitPrice * i.quantity);
-    }
-    return [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7)
-      .map(([label, value]) => ({ label, value }));
-  });
+  protected earnings = computed(() =>
+    (this.store.stats()?.earnings ?? []).map((e) => ({ label: e.name, value: e.amount })));
 }
