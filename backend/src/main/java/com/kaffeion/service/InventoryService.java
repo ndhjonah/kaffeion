@@ -5,6 +5,8 @@ import com.kaffeion.repo.*;
 import com.kaffeion.web.Dtos.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -24,20 +26,51 @@ public class InventoryService {
         this.waste = w;
     }
 
+    // LOW at or under the reorder level, MID up to 1.5 times it, OK above that
+    public static String level(Ingredient i) {
+        if (i.stock.compareTo(i.reorderLevel) <= 0) return "LOW";
+        if (i.stock.compareTo(i.reorderLevel.multiply(new BigDecimal("1.5"))) <= 0) return "MID";
+        return "OK";
+    }
+
+    public static IngredientView view(Ingredient i) {
+        BigDecimal full = i.reorderLevel.multiply(BigDecimal.valueOf(3)).max(BigDecimal.ONE);
+        int percent = i.stock.multiply(BigDecimal.valueOf(100)).divide(full, 0, RoundingMode.HALF_UP).intValue();
+        return new IngredientView(i.id, i.name, i.unit, i.stock, i.reorderLevel, i.costPerUnit,
+                level(i), Math.min(100, Math.max(3, percent)));
+    }
+
     @Transactional(readOnly = true)
-    public List<Ingredient> list() {
-        return ingredients.findAll().stream().sorted(Comparator.comparing(i -> i.name.toLowerCase())).toList();
+    public List<IngredientView> list() {
+        return ingredients.findAll().stream().sorted(Comparator.comparing(i -> i.name.toLowerCase()))
+                .map(InventoryService::view).toList();
+    }
+
+    // what to buy: low items topped up to three times their reorder level, plus the last week's spending
+    @Transactional(readOnly = true)
+    public InventorySummary summary() {
+        List<ShoppingItem> shopping = ingredients.findAll().stream()
+                .filter(i -> "LOW".equals(level(i)))
+                .sorted(Comparator.comparing(i -> i.name.toLowerCase()))
+                .map(i -> {
+                    BigDecimal buy = i.reorderLevel.multiply(BigDecimal.valueOf(3)).subtract(i.stock).max(BigDecimal.ZERO);
+                    return new ShoppingItem(i.id, i.name, i.unit, i.stock, buy, buy.multiply(i.costPerUnit));
+                }).toList();
+        BigDecimal total = shopping.stream().map(ShoppingItem::cost).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal week = purchases.findByCreatedAtAfter(Instant.now().minus(7, ChronoUnit.DAYS)).stream()
+                .map(p -> p.totalCost).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new InventorySummary(shopping, total, week);
     }
 
     @Transactional
-    public Ingredient save(Long id, IngredientReq r) {
+    public IngredientView save(Long id, IngredientReq r) {
         Ingredient i = id == null ? new Ingredient() : find(id);
         i.name = r.name().trim();
         i.unit = r.unit().trim();
         i.stock = r.stock();
         i.reorderLevel = r.reorderLevel();
         i.costPerUnit = r.costPerUnit();
-        return ingredients.save(i);
+        return view(ingredients.save(i));
     }
 
     @Transactional
