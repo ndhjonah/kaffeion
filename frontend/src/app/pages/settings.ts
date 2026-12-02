@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { Settings, SettingsValues } from '../settings';
+import { Settings } from '../settings';
+import { SettingsValues } from '../models';
 import { Icon } from '../icon';
 
 @Component({
@@ -8,6 +9,7 @@ import { Icon } from '../icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-head"><h1>Settings</h1></header>
+    @if (error(); as e) { <p class="notice bad">{{ e }}</p> }
 
     <div class="settings-grid">
       <section class="card">
@@ -39,7 +41,7 @@ import { Icon } from '../icon';
 
       <section class="card">
         <h2>On this device</h2>
-        <p class="muted">Kaffeion keeps a copy of your latest data and the open order in this browser so pages load instantly. Clearing it is safe; everything is reloaded from the server.</p>
+        <p class="muted">Kaffeion keeps a copy of your latest data and the open order in this browser so pages load instantly. Your settings themselves are saved on the server. Clearing it is safe; everything is reloaded from the server.</p>
         <div class="actions"><button class="btn ghost" (click)="clear()">Clear saved data</button></div>
       </section>
     </div>
@@ -54,19 +56,25 @@ export class SettingsPage {
   private settings = inject(Settings);
   protected form = signal<SettingsValues>({ ...this.settings.values() });
   protected saved = signal(false);
+  protected error = signal<string | null>(null);
 
   protected patch(p: Partial<SettingsValues>) { this.form.update((f) => ({ ...f, ...p })); }
 
-  protected save() {
-    this.settings.save(this.form());
-    this.form.set({ ...this.settings.values() });
-    this.saved.set(true);
-    setTimeout(() => this.saved.set(false), 2500);
+  protected async save() {
+    this.error.set(null);
+    try {
+      await this.settings.save(this.form());
+      this.form.set({ ...this.settings.values() });
+      this.saved.set(true);
+      setTimeout(() => this.saved.set(false), 2500);
+    } catch {
+      this.error.set('Could not save. Check that the server is running and the name is not empty.');
+    }
   }
 
   protected clear() {
     try {
-      localStorage.removeItem('kaffeion.snapshot.v2');
+      localStorage.removeItem('kaffeion.snapshot.v3');
       localStorage.removeItem('kaffeion.cart');
     } catch { /* ignore */ }
     location.reload();
