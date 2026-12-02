@@ -3,6 +3,8 @@ package com.kaffeion.service;
 import com.kaffeion.domain.*;
 import com.kaffeion.repo.*;
 import com.kaffeion.web.Dtos.*;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Comparator;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -70,9 +72,13 @@ public class MenuService {
 
     public static MenuView view(MenuItem m) {
         Integer can = Recipes.canMake(m);
+        BigDecimal cost = Recipes.cost(m);
+        Integer margin = m.recipe.isEmpty() || m.price.signum() <= 0 ? null
+                : m.price.subtract(cost).multiply(BigDecimal.valueOf(100))
+                        .divide(m.price, 0, RoundingMode.HALF_UP).intValue();
         return new MenuView(m.id, m.name, m.description, m.imageUrl, m.price, m.category, m.available, m.cooks(),
                 m.recipe.stream().map(l -> new RecipeLineView(l.ingredient.id, l.ingredient.name,
                         l.ingredient.unit, l.quantity)).toList(),
-                Recipes.cost(m), can, !m.available || (can != null && can <= 0));
+                cost, margin, can, !m.available || (can != null && can <= 0));
     }
 }

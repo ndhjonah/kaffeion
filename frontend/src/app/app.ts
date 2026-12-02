@@ -4,7 +4,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { Store } from './store';
 import { Settings } from './settings';
 import { Icon } from './icon';
-import { initials, num } from './ui';
+import { initials } from './ui';
 
 interface NavItem { path: string; label: string; icon: string; }
 
@@ -58,9 +58,9 @@ interface NavItem { path: string; label: string; icon: string; }
           </button>
           <span class="live" [class.off]="!!store.error()"><i></i>{{ store.error() ? 'Offline' : 'Live' }}</span>
           <span class="today">{{ now | date: 'EEE, d MMM' }}</span>
-          <button class="icon-btn" (click)="bell.set(!bell())" aria-label="Alerts">
+          <button class="icon-btn" [class.ping]="ping()" (click)="bellClick()" aria-label="Notifications">
             <app-icon name="bell" [size]="20" />
-            @if (alerts().length) { <span class="dot-count">{{ alerts().length }}</span> }
+            @if (store.alerts().count) { <span class="dot-count">{{ store.alerts().count }}</span> }
           </button>
           <button class="icon-btn" (click)="fullscreen()" aria-label="Full screen"><app-icon name="expand" [size]="20" /></button>
 
@@ -68,7 +68,7 @@ interface NavItem { path: string; label: string; icon: string; }
             <div class="shade" (click)="bell.set(false)"></div>
             <div class="dropdown">
               <h3>Alerts</h3>
-              @for (a of alerts(); track a.text) {
+              @for (a of store.alerts().items; track a.title) {
                 <button (click)="go(a.path); bell.set(false)"><b>{{ a.title }}</b><small>{{ a.text }}</small></button>
               } @empty {
                 <p class="empty">Nothing needs you right now.</p>
@@ -137,26 +137,34 @@ export class App {
   });
   private q = viewChild<ElementRef<HTMLInputElement>>('q');
 
-  // things worth a look: food waiting to be served and low stock
-  protected alerts = computed(() => [
-    ...this.store.orders().filter((o) => o.status === 'READY').map((o) => ({
-      title: `Order #${o.id} is ready`, text: `${o.tableName ?? 'Takeaway'} is waiting to be served`, path: '/kitchen',
-    })),
-    ...this.store.lowStock().map((i) => ({
-      title: `${i.name} is running low`, text: `${num(i.stock)} ${i.unit} left`, path: '/inventory',
-    })),
-  ]);
+  // rings for a few seconds when a new order or ready dish reaches the kitchen
+  protected ping = signal(false);
+  private lastKitchen = 0;
 
   protected initials = initials;
 
   constructor() {
     this.store.init();
+    this.settings.load();
     effect(() => this.q()?.nativeElement.focus());
+    effect(() => {
+      const kitchen = this.store.alerts().kitchen;
+      if (kitchen > this.lastKitchen) {
+        this.ping.set(true);
+        setTimeout(() => this.ping.set(false), 3000);
+      }
+      this.lastKitchen = kitchen;
+    });
+  }
+
+  // with orders waiting the bell goes straight to the kitchen, otherwise it lists the other alerts
+  protected bellClick() {
+    if (this.store.alerts().kitchen > 0) this.go('/kitchen');
+    else this.bell.update((v) => !v);
   }
 
   protected badge(path: string): number | null {
-    const n = path === '/kitchen'
-      ? this.store.activeOrders().filter((o) => o.status === 'NEW' || o.status === 'PREPARING').length
+    const n = path === '/kitchen' ? this.store.stats()?.pendingOrders ?? 0
       : path === '/inventory' ? this.store.lowStock().length : 0;
     return n || null;
   }

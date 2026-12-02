@@ -17,6 +17,9 @@ public class EmployeeController {
     @GetMapping
     public List<EmployeeView> list() { return service.list(); }
 
+    @GetMapping("/summary")
+    public StaffSummary summary() { return service.summary(); }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public EmployeeView create(@Valid @RequestBody EmployeeReq req) { return service.save(null, req); }

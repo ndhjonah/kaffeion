@@ -58,7 +58,6 @@ const NEXT: Partial<Record<OrderStatus, { to: OrderStatus; label: string }>> = {
 export class Orders {
   private store = inject(Store);
   protected message = signal<string | null>(null);
-  private now = signal(Date.now());
 
   protected columns: { status: OrderStatus; title: string; color: string }[] = [
     { status: 'NEW', title: 'Pending', color: '#FF8C0A' },
@@ -75,27 +74,15 @@ export class Orders {
   protected cooking = computed(() => this.byStatus()['NEW'].length + this.byStatus()['PREPARING'].length);
   protected toServe = computed(() => this.byStatus()['READY'].length);
 
-  constructor() {
-    setInterval(() => this.now.set(Date.now()), 30_000);
-  }
 
   protected next(o: Order) { return NEXT[o.status]; }
 
-  private mins(o: Order) {
-    return Math.max(0, Math.floor((this.now() - new Date(o.createdAt).getTime()) / 60000));
-  }
-
   protected ago(o: Order): string {
-    const m = this.mins(o);
-    return m < 1 ? 'just now' : `${m} min`;
+    return o.waitMinutes < 1 ? 'just now' : `${o.waitMinutes} min`;
   }
 
-  // ticket goes orange, then red, the longer it waits to be cooked
-  protected heat(o: Order): string {
-    if (o.status !== 'NEW' && o.status !== 'PREPARING') return 'calm';
-    const m = this.mins(o);
-    return m < 8 ? 'ok' : m < 15 ? 'warn' : 'hot';
-  }
+  // the server decides how urgent a ticket is: ok, warn, hot, or calm once it is cooked
+  protected heat(o: Order): string { return o.urgency.toLowerCase(); }
 
   protected async move(o: Order, to: OrderStatus) {
     this.message.set(null);

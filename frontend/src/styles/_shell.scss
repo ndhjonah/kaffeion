@@ -57,3 +57,7 @@ kbd { font: inherit; font-size: 11px; background: var(--gray-soft); border-radiu
 .banner { background: var(--red-soft); color: #8a2a2d; padding: 10px 16px; border-radius: 10px; margin-bottom: 18px; }
 .page-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 2px 0 20px; flex-wrap: wrap; }
 .head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+// the bell shakes for a moment when an order reaches the kitchen
+.icon-btn.ping { animation: ring .5s ease-in-out 3; border-color: var(--red); color: var(--red); }
+@keyframes ring { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }

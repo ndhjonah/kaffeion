@@ -35,6 +35,16 @@ public class EmployeeService {
                 .map(e -> view(e, hours.getOrDefault(e.id, 0.0))).toList();
     }
 
+    @Transactional(readOnly = true)
+    public StaffSummary summary() {
+        List<EmployeeView> all = list();
+        long onShift = all.stream().filter(e -> e.active() && e.onShift()).count();
+        double hours = Math.round(all.stream().mapToDouble(EmployeeView::hoursThisWeek).sum() * 10.0) / 10.0;
+        java.math.BigDecimal pay = all.stream().map(EmployeeView::weekPay)
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        return new StaffSummary(onShift, hours, pay.setScale(0, java.math.RoundingMode.HALF_UP));
+    }
+
     @Transactional
     public EmployeeView save(Long id, EmployeeReq r) {
         Employee e = id == null ? new Employee() : find(id);
@@ -91,6 +101,7 @@ public class EmployeeService {
 
     private static EmployeeView view(Employee e, double hours) {
         return new EmployeeView(e.id, e.name, e.role, e.phone, e.hourlyRate, e.active,
-                e.clockedInAt != null, e.clockedInAt, hours);
+                e.clockedInAt != null, e.clockedInAt, hours,
+                java.math.BigDecimal.valueOf(hours).multiply(e.hourlyRate));
     }
 }

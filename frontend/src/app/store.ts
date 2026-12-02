@@ -2,12 +2,12 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import {
-  Category, CreateOrder, DiningTable, Employee, Ingredient, MenuItem, Order, OrderStatus,
-  Purchase, Role, Stats, TableStatus, WasteEntry,
+  Alerts, Category, CreateOrder, DiningTable, Employee, Ingredient, InventorySummary, MenuItem, Order,
+  OrderPage, OrderStatus, Purchase, Role, StaffSummary, Stats, TableStatus, WasteEntry,
 } from './models';
 
 export const API = 'http://localhost:8080/api';
-const SNAPSHOT_KEY = 'kaffeion.snapshot.v2';
+const SNAPSHOT_KEY = 'kaffeion.snapshot.v3';
 
 // Shared copy of the restaurant data. Pages read the signals, so switching pages needs no request.
 // The last snapshot is kept in localStorage so a refresh paints straight away, then fresh data replaces it.
@@ -24,15 +24,15 @@ export class Store {
   readonly waste = signal<WasteEntry[]>([]);
   readonly employees = signal<Employee[]>([]);
   readonly stats = signal<Stats | null>(null);
+  readonly alerts = signal<Alerts>({ count: 0, kitchen: 0, items: [] });
+  readonly inventory = signal<InventorySummary>({ shopping: [], shoppingTotal: 0, weekSpend: 0 });
+  readonly staff = signal<StaffSummary>({ onShift: 0, totalHours: 0, labourCost: 0 });
   readonly loaded = signal(false);
   readonly error = signal<string | null>(null);
 
-  readonly activeOrders = computed(() =>
-    this.orders().filter((o) => ['NEW', 'PREPARING', 'READY', 'SERVED'].includes(o.status)),
-  );
-  readonly lowStock = computed(() =>
-    this.ingredients().filter((i) => i.stock <= i.reorderLevel),
-  );
+  // the server only sends orders that are still in progress
+  readonly activeOrders = computed(() => this.orders());
+  readonly lowStock = computed(() => this.ingredients().filter((i) => i.level === 'LOW'));
   readonly onShift = computed(() => this.employees().filter((e) => e.active && e.onShift));
 
   private started = false;
@@ -51,6 +51,9 @@ export class Store {
         this.waste.set(s.waste ?? []);
         this.employees.set(s.employees ?? []);
         this.stats.set(s.stats ?? null);
+        this.alerts.set(s.alerts ?? this.alerts());
+        this.inventory.set(s.inventory ?? this.inventory());
+        this.staff.set(s.staff ?? this.staff());
         this.loaded.set(true);
       }
     } catch { /* ignore a corrupt snapshot */ }
@@ -95,13 +98,16 @@ export class Store {
   }
 
   private async loadLive() {
-    const [menu, tables, orders, ingredients, employees, stats] = await Promise.all([
+    const [menu, tables, orders, ingredients, employees, stats, alerts, inventory, staff] = await Promise.all([
       this.get<MenuItem[]>('/menu'),
       this.get<DiningTable[]>('/tables'),
-      this.get<Order[]>('/orders'),
+      this.get<Order[]>('/orders/active'),
       this.get<Ingredient[]>('/ingredients'),
       this.get<Employee[]>('/employees'),
       this.get<Stats>('/stats'),
+      this.get<Alerts>('/alerts'),
+      this.get<InventorySummary>('/inventory/summary'),
+      this.get<StaffSummary>('/employees/summary'),
     ]);
     this.menu.set(menu);
     this.tables.set(tables);
@@ -109,6 +115,9 @@ export class Store {
     this.ingredients.set(ingredients);
     this.employees.set(employees);
     this.stats.set(stats);
+    this.alerts.set(alerts);
+    this.inventory.set(inventory);
+    this.staff.set(staff);
   }
 
   // orders
@@ -126,12 +135,20 @@ export class Store {
       const saved = await firstValueFrom(
         this.http.patch<Order>(`${API}/orders/${order.id}/status`, { status }),
       );
-      this.orders.update((l) => l.map((o) => (o.id === saved.id ? saved : o)));
+      // paid and cancelled orders leave the active list
+      const stillActive = !['PAID', 'CANCELLED'].includes(saved.status);
+      this.orders.update((l) => l.flatMap((o) => (o.id !== saved.id ? [o] : stillActive ? [saved] : [])));
       this.refreshLive();
     } catch (e) {
       this.orders.set(previous);
       throw e;
     }
+  }
+
+  // one page of the order history, filtered and counted by the server
+  orderPage(status: OrderStatus | 'ALL', page: number, size = 15) {
+    const query = `page=${page}&size=${size}` + (status === 'ALL' ? '' : `&status=${status}`);
+    return this.get<OrderPage>(`/orders?${query}`);
   }
 
   // menu and recipes
@@ -198,7 +215,7 @@ export class Store {
       ? await firstValueFrom(this.http.put<Employee>(`${API}/employees/${id}`, body))
       : await firstValueFrom(this.http.post<Employee>(`${API}/employees`, body));
     this.employees.update((l) => (id ? l.map((e) => (e.id === id ? saved : e)) : [...l, saved]));
-    this.saveSnapshot();
+    this.refreshLive();
   }
 
   async clock(e: Employee, direction: 'in' | 'out') {
@@ -237,6 +254,7 @@ export class Store {
         categories: this.categories(), menu: this.menu(), tables: this.tables(),
         orders: this.orders(), ingredients: this.ingredients(), purchases: this.purchases(),
         waste: this.waste(), employees: this.employees(), stats: this.stats(),
+        alerts: this.alerts(), inventory: this.inventory(), staff: this.staff(),
       }));
     } catch { /* storage full or unavailable */ }
   }

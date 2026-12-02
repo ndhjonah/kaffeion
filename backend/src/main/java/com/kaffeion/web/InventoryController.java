@@ -1,6 +1,5 @@
 package com.kaffeion.web;
 
-import com.kaffeion.domain.Ingredient;
 import com.kaffeion.service.InventoryService;
 import com.kaffeion.web.Dtos.*;
 import jakarta.validation.Valid;
@@ -16,16 +15,19 @@ public class InventoryController {
     public InventoryController(InventoryService service) { this.service = service; }
 
     @GetMapping("/ingredients")
-    public List<Ingredient> ingredients() { return service.list(); }
+    public List<IngredientView> ingredients() { return service.list(); }
 
     @PostMapping("/ingredients")
     @ResponseStatus(HttpStatus.CREATED)
-    public Ingredient create(@Valid @RequestBody IngredientReq req) { return service.save(null, req); }
+    public IngredientView create(@Valid @RequestBody IngredientReq req) { return service.save(null, req); }
 
     @PutMapping("/ingredients/{id}")
-    public Ingredient update(@PathVariable("id") Long id, @Valid @RequestBody IngredientReq req) {
+    public IngredientView update(@PathVariable("id") Long id, @Valid @RequestBody IngredientReq req) {
         return service.save(id, req);
     }
+
+    @GetMapping("/inventory/summary")
+    public InventorySummary summary() { return service.summary(); }
 
     @GetMapping("/purchases")
     public List<PurchaseView> purchases() { return service.recentPurchases(); }

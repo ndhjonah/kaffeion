@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
 import { Store } from '../store';
 import { SalesChart } from '../sales-chart';
 import { PALETTE, num } from '../ui';
@@ -9,7 +9,7 @@ const CIRCLE = 2 * Math.PI * RADIUS;
 
 @Component({
   selector: 'app-reports',
-  imports: [CurrencyPipe, DecimalPipe, SalesChart],
+  imports: [CurrencyPipe, SalesChart],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-head">
@@ -21,7 +21,7 @@ const CIRCLE = 2 * Math.PI * RADIUS;
       <section class="summary">
         <div class="sum-card"><small>Revenue</small><b>{{ s.revenueToday | currency: 'UGX' : 'code' : '1.0-0' }}</b></div>
         <div class="sum-card"><small>Profit after ingredients</small><b>{{ s.profitToday | currency: 'UGX' : 'code' : '1.0-0' }}</b></div>
-        <div class="sum-card"><small>Margin</small><b>{{ margin() | number: '1.0-0' }}%</b></div>
+        <div class="sum-card"><small>Margin</small><b>{{ s.marginPercent }}%</b></div>
         <div class="sum-card"><small>Orders</small><b>{{ s.ordersToday }}</b></div>
       </section>
 
@@ -87,37 +87,16 @@ export class Reports {
   protected store = inject(Store);
   protected n = num;
 
-  protected margin = computed(() => {
-    const s = this.store.stats();
-    return s && s.revenueToday > 0 ? (s.profitToday / s.revenueToday) * 100 : 0;
-  });
-
   protected hours = computed(() => (this.store.stats()?.salesByHour ?? []).filter((h) => h.hour >= 6 && h.hour <= 22));
 
-  // sales per category, worked out from today's orders and the menu
-  private byCategory = computed(() => {
-    const categoryOf = new Map(this.store.menu().map((m) => [m.name, m.category.name]));
-    const startOfDay = new Date().setHours(0, 0, 0, 0);
-    const totals = new Map<string, number>();
-    for (const o of this.store.orders()) {
-      if (o.status === 'CANCELLED' || new Date(o.createdAt).getTime() < startOfDay) continue;
-      for (const i of o.items) {
-        const cat = categoryOf.get(i.name) ?? 'Other';
-        totals.set(cat, (totals.get(cat) ?? 0) + i.unitPrice * i.quantity);
-      }
-    }
-    return [...totals.entries()].sort((a, b) => b[1] - a[1]);
-  });
-
+  // the server sends each category's share; this only turns it into arcs for the ring
   protected segments = computed(() => {
-    const rows = this.byCategory();
-    const total = rows.reduce((s, r) => s + r[1], 0);
     let used = 0;
-    return rows.map(([name, amount], i) => {
-      const len = total ? (amount / total) * CIRCLE : 0;
+    return (this.store.stats()?.categorySales ?? []).map((c, i) => {
+      const len = (c.share / 100) * CIRCLE;
       const seg = {
-        name,
-        share: total ? Math.round((amount / total) * 100) : 0,
+        name: c.name,
+        share: c.share,
         color: PALETTE[i % PALETTE.length],
         dash: `${len} ${CIRCLE - len}`,
         offset: -used,
