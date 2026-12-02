@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Store } from '../store';
 import { Icon } from '../icon';
@@ -13,7 +13,7 @@ interface Form {
 
 @Component({
   selector: 'app-menu',
-  imports: [CurrencyPipe, DecimalPipe, RouterLink, Icon],
+  imports: [CurrencyPipe, RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-head">
@@ -85,7 +85,7 @@ interface Form {
           @if (current(); as c) {
             @if (c.recipe.length) {
               <p class="facts">Cost {{ c.cost | currency: 'UGX' : 'code' : '1.0-0' }} ·
-                margin {{ ((c.price - c.cost) / c.price) * 100 | number: '1.0-0' }}% ·
+                margin {{ c.marginPercent }}% ·
                 {{ c.canMake === null ? 'no stock limit' : c.canMake + ' portions left' }}</p>
             } @else {
               <p class="facts">No recipe yet. <a routerLink="/recipes">Add one</a> to see cost and margin.</p>
