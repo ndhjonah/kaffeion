@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Store } from '../store';
 import { Icon } from '../icon';
@@ -19,9 +19,9 @@ interface Form { id: number | null; name: string; role: Role; phone: string; hou
     @if (message(); as m) { <p class="notice bad">{{ m }}</p> }
 
     <section class="chips-row">
-      <div class="stat" style="--c:#FF8C0A"><strong>{{ store.onShift().length }}</strong><span>on shift now</span></div>
-      <div class="stat" style="--c:#FF8C0A"><strong>{{ totalHours() }}</strong><span>hours this week</span></div>
-      <div class="stat" style="--c:#FF8C0A"><strong>{{ labour() | currency: 'UGX' : 'code' : '1.0-0' }}</strong><span>labour cost this week</span></div>
+      <div class="stat" style="--c:#FF8C0A"><strong>{{ store.staff().onShift }}</strong><span>on shift now</span></div>
+      <div class="stat" style="--c:#FF8C0A"><strong>{{ store.staff().totalHours }}</strong><span>hours this week</span></div>
+      <div class="stat" style="--c:#FF8C0A"><strong>{{ store.staff().labourCost | currency: 'UGX' : 'code' : '1.0-0' }}</strong><span>labour cost this week</span></div>
     </section>
 
     @if (form(); as f) {
@@ -85,11 +85,6 @@ export class Staff {
   protected initials = initials;
   protected form = signal<Form | null>(null);
   protected message = signal<string | null>(null);
-
-  protected totalHours = computed(() =>
-    Math.round(this.store.employees().reduce((s, e) => s + e.hoursThisWeek, 0) * 10) / 10);
-  protected labour = computed(() =>
-    this.store.employees().reduce((s, e) => s + e.hoursThisWeek * e.hourlyRate, 0));
 
   protected startNew() { this.form.set({ id: null, name: '', role: 'WAITER', phone: '', hourlyRate: 0, active: true }); }
   protected edit(e: Employee) {
